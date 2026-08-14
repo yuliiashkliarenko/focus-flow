@@ -172,7 +172,7 @@ function migrateLegacyState() {
     const id = crypto.randomUUID();
     app.profiles = [{ id, name: "You", avatar: "🙂", color: "#7c9bff", role: "parent" }];
     app.activeProfileId = id;
-    app.pin = null;
+    app.pin = '1111';
     saveApp();
     saveSession(id, {
       durations: legacy.durations || DEFAULT_DURATIONS,
