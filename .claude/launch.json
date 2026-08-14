@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "focus-flow",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["focus-flow/serve.js"],
+      "port": 5173
+    }
+  ]
+}
