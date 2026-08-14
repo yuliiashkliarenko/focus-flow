@@ -7,72 +7,159 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app">
+  <div class="app" id="app">
     <header class="topbar">
       <h1>Focus&nbsp;Flow</h1>
-      <div class="session-counter" id="sessionCounter">Session 1 of 4</div>
+      <div class="header-right" id="headerRight">
+        <button class="profile-badge" id="switchProfileBtn" title="Switch profile">
+          <span class="avatar-emoji-sm" id="headerAvatar">🙂</span>
+          <span id="headerName">—</span>
+          <span class="switch-hint">Switch ⇄</span>
+        </button>
+        <div class="session-counter" id="sessionCounter">Session 1 of 4</div>
+      </div>
     </header>
 
-    <main class="timer-card">
-      <div class="mode-switch" id="modeSwitch">
-        <button class="mode-btn active" data-mode="focus">Focus</button>
-        <button class="mode-btn" data-mode="short">Short Break</button>
-        <button class="mode-btn" data-mode="long">Long Break</button>
-      </div>
+    <div class="view-container">
+      <!-- ===== Picker view ===== -->
+      <section class="view picker-view" id="pickerView">
+        <h2 class="picker-title">Who's focusing?</h2>
+        <div class="profile-grid" id="profileGrid"></div>
+        <div class="picker-empty" id="pickerEmpty">No profiles yet — add your family below ✨</div>
+        <button class="link-btn" id="manageLink">⚙ Manage profiles</button>
+      </section>
 
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 240 240">
-          <circle class="ring-track" cx="120" cy="120" r="108" />
-          <circle class="ring-progress" id="ringProgress" cx="120" cy="120" r="108" />
-        </svg>
-        <div class="ring-center">
-          <div class="time" id="timeDisplay">25:00</div>
-          <div class="current-task" id="currentTaskLabel">No task selected</div>
+      <!-- ===== Timer view ===== -->
+      <section class="view timer-view" id="timerView">
+        <main class="timer-card">
+          <div class="mode-switch" id="modeSwitch">
+            <button class="mode-btn active" data-mode="focus">Focus</button>
+            <button class="mode-btn" data-mode="short">Short Break</button>
+            <button class="mode-btn" data-mode="long">Long Break</button>
+          </div>
+
+          <div class="ring-wrap" id="ringWrap">
+            <svg class="ring" viewBox="0 0 240 240">
+              <circle class="ring-track" cx="120" cy="120" r="108" />
+              <circle class="ring-progress" id="ringProgress" cx="120" cy="120" r="108" />
+            </svg>
+            <div class="ring-center">
+              <div class="time" id="timeDisplay">25:00</div>
+              <div class="current-task" id="currentTaskLabel">No task selected</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn secondary" id="resetBtn" title="Reset timer">↺ Reset</button>
+            <button class="btn primary" id="startPauseBtn">Start</button>
+            <button class="btn secondary" id="skipBtn" title="Skip to next">Skip ⏭</button>
+          </div>
+        </main>
+
+        <section class="tasks-card">
+          <div class="tasks-header">
+            <h2>Tasks</h2>
+            <span class="tasks-hint">Click a task to focus on it</span>
+          </div>
+          <form id="taskForm" class="task-form">
+            <input type="text" id="taskInput" placeholder="What are you working on?" maxlength="80" autocomplete="off" />
+            <button type="submit" class="btn primary small">Add</button>
+          </form>
+          <ul class="task-list" id="taskList"></ul>
+          <div class="empty-state" id="emptyState">No tasks yet — add one above ✨</div>
+        </section>
+
+        <footer class="footer">
+          <button class="link-btn" id="settingsToggle">⚙ Settings</button>
+          <div class="settings-panel" id="settingsPanel">
+            <label>
+              Focus (min)
+              <input type="number" id="focusMinutes" min="1" max="120" value="25" />
+            </label>
+            <label>
+              Short break (min)
+              <input type="number" id="shortMinutes" min="1" max="60" value="5" />
+            </label>
+            <label>
+              Long break (min)
+              <input type="number" id="longMinutes" min="1" max="90" value="15" />
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="soundToggle" checked />
+              Play chime on completion
+            </label>
+            <button class="btn primary small" id="applySettings">Apply</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ===== Manage profiles view (PIN-gated) ===== -->
+      <section class="view manage-view" id="manageView">
+        <div class="manage-header">
+          <button class="btn secondary small" id="manageBackBtn">← Back</button>
+          <h2>Manage Profiles</h2>
         </div>
-      </div>
 
-      <div class="controls">
-        <button class="btn secondary" id="resetBtn" title="Reset timer">↺ Reset</button>
-        <button class="btn primary" id="startPauseBtn">Start</button>
-        <button class="btn secondary" id="skipBtn" title="Skip to next">Skip ⏭</button>
-      </div>
-    </main>
+        <ul class="profile-list" id="profileList"></ul>
 
-    <section class="tasks-card">
-      <div class="tasks-header">
-        <h2>Tasks</h2>
-        <span class="tasks-hint">Click a task to focus on it</span>
-      </div>
-      <form id="taskForm" class="task-form">
-        <input type="text" id="taskInput" placeholder="What are you working on?" maxlength="80" autocomplete="off" />
-        <button type="submit" class="btn primary small">Add</button>
+        <form class="profile-form" id="profileForm">
+          <h3 id="profileFormTitle">Add a profile</h3>
+          <label>
+            Name
+            <input type="text" id="profileName" maxlength="20" placeholder="e.g. Sam" required />
+          </label>
+
+          <div class="picker-field">
+            <span class="picker-field-label">Avatar</span>
+            <div class="avatar-picker" id="avatarPicker"></div>
+          </div>
+
+          <div class="picker-field">
+            <span class="picker-field-label">Color</span>
+            <div class="color-picker" id="colorPicker"></div>
+          </div>
+
+          <div class="picker-field">
+            <span class="picker-field-label">Type</span>
+            <div class="mode-switch role-toggle" id="roleToggle">
+              <button type="button" class="mode-btn active" data-role="kid">🧒 Kid</button>
+              <button type="button" class="mode-btn" data-role="parent">🧑 Parent</button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary small" id="profileFormSubmit">Add profile</button>
+            <button type="button" class="btn secondary small" id="profileFormCancel" hidden>Cancel edit</button>
+          </div>
+        </form>
+
+        <div class="pin-section">
+          <h3>Parent PIN</h3>
+          <p class="pin-hint" id="pinStatusText">No PIN set yet — anyone can manage profiles.</p>
+          <form id="pinForm" class="pin-form">
+            <input type="password" id="pinInput" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="4-digit PIN" autocomplete="off" />
+            <button type="submit" class="btn primary small">Save PIN</button>
+            <button type="button" class="btn secondary small" id="removePinBtn" hidden>Remove PIN</button>
+          </form>
+          <p class="pin-hint">This just keeps curious kids out of settings — not real security.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== PIN check modal ===== -->
+  <div class="modal-overlay" id="pinModalOverlay">
+    <div class="modal" id="pinModal">
+      <h3>Enter Parent PIN</h3>
+      <form id="pinCheckForm">
+        <input type="password" id="pinCheckInput" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" />
+        <p class="pin-error" id="pinError" hidden>Wrong PIN, try again.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn secondary small" id="pinCancelBtn">Cancel</button>
+          <button type="submit" class="btn primary small">Unlock</button>
+        </div>
       </form>
-      <ul class="task-list" id="taskList"></ul>
-      <div class="empty-state" id="emptyState">No tasks yet — add one above ✨</div>
-    </section>
-
-    <footer class="footer">
-      <button class="link-btn" id="settingsToggle">⚙ Settings</button>
-      <div class="settings-panel" id="settingsPanel">
-        <label>
-          Focus (min)
-          <input type="number" id="focusMinutes" min="1" max="120" value="25" />
-        </label>
-        <label>
-          Short break (min)
-          <input type="number" id="shortMinutes" min="1" max="60" value="5" />
-        </label>
-        <label>
-          Long break (min)
-          <input type="number" id="longMinutes" min="1" max="90" value="15" />
-        </label>
-        <label class="checkbox-label">
-          <input type="checkbox" id="soundToggle" checked />
-          Play chime on completion
-        </label>
-        <button class="btn primary small" id="applySettings">Apply</button>
-      </div>
-    </footer>
+    </div>
   </div>
 
   <script src="script.js"></script>

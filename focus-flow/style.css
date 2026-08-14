@@ -40,6 +40,7 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .topbar h1 {
@@ -48,9 +49,59 @@ body {
   letter-spacing: 0.5px;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-soft);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 5px 10px 5px 6px;
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.profile-badge:hover {
+  border-color: var(--accent);
+}
+
+.avatar-emoji-sm {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.switch-hint {
+  color: var(--text-dim);
+  font-size: 0.72rem;
+}
+
 .session-counter {
   font-size: 0.85rem;
   color: var(--text-dim);
+}
+
+/* View switching: view-container just passes its children through as
+   flex items of .app so each view can be a normal flex column card stack. */
+.view-container {
+  display: contents;
+}
+
+.view {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.view.active {
+  display: flex;
 }
 
 .timer-card, .tasks-card {
@@ -356,4 +407,373 @@ body {
   accent-color: var(--accent);
   width: 16px;
   height: 16px;
+}
+
+/* ===== Picker view ===== */
+
+.picker-title {
+  text-align: center;
+  font-size: 1.2rem;
+  margin: 4px 0 0;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 14px;
+}
+
+.profile-avatar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 2px solid var(--card-border);
+  border-radius: 16px;
+  padding: 18px 8px;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform 0.12s ease, border-color 0.2s;
+}
+
+.profile-avatar-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--profile-color, var(--accent));
+}
+
+.profile-avatar-btn .avatar-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.profile-avatar-btn .avatar-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-empty {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  display: none;
+}
+
+.picker-empty.show {
+  display: block;
+}
+
+/* ===== Manage view ===== */
+
+.manage-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.manage-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.profile-row .avatar-emoji-sm {
+  font-size: 1.4rem;
+}
+
+.profile-row .profile-row-name {
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-role-tag {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  background: var(--bg-soft);
+  border-radius: 999px;
+  padding: 3px 9px;
+  flex-shrink: 0;
+}
+
+.profile-row-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.profile-row-actions button {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 0.95rem;
+  padding: 4px 7px;
+  border-radius: 6px;
+}
+
+.profile-row-actions button:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.profile-row-actions .row-delete:hover {
+  color: var(--danger);
+  background: rgba(255, 107, 107, 0.1);
+}
+
+.profile-form,
+.pin-section {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-form h3,
+.pin-section h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.profile-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.profile-form input[type="text"] {
+  background: var(--bg-soft);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.profile-form input[type="text"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.picker-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker-field-label {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.avatar-picker,
+.color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-swatch {
+  font-size: 1.35rem;
+  background: var(--bg-soft);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 5px 9px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.avatar-swatch.selected {
+  border-color: var(--accent);
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.color-swatch.selected {
+  border-color: var(--text);
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.pin-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.pin-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pin-form input[type="password"] {
+  width: 130px;
+  background: var(--bg-soft);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 1rem;
+  letter-spacing: 4px;
+}
+
+.pin-form input[type="password"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ===== PIN modal ===== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 7, 15, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal h3 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+.modal input[type="password"] {
+  width: 100%;
+  text-align: center;
+  letter-spacing: 10px;
+  font-size: 1.4rem;
+  background: var(--bg-soft);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 10px;
+  color: var(--text);
+}
+
+.modal input[type="password"]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.pin-error {
+  color: var(--danger);
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 4px 0 0;
+}
+
+/* ===== Kid mode ===== */
+
+.app.kid-mode .ring-wrap {
+  transform: scale(1.08);
+}
+
+.app.kid-mode .time {
+  font-size: 3rem;
+}
+
+.app.kid-mode .btn {
+  font-size: 1.05rem;
+  padding: 14px 22px;
+  border-radius: 16px;
+}
+
+.app.kid-mode .btn.small {
+  font-size: 0.9rem;
+  padding: 10px 16px;
+}
+
+.app.kid-mode .controls {
+  gap: 14px;
+}
+
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-70px) scale(1.3);
+    opacity: 0;
+  }
+}
+
+.celebration-emoji {
+  position: absolute;
+  font-size: 1.8rem;
+  pointer-events: none;
+  animation: floatUp 1.1s ease-out forwards;
 }
