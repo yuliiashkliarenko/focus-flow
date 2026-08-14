@@ -77,9 +77,42 @@ const el = {
   pinCheckInput: document.getElementById("pinCheckInput"),
   pinError: document.getElementById("pinError"),
   pinCancelBtn: document.getElementById("pinCancelBtn"),
+
+  familyLink: document.getElementById("familyLink"),
+  familyPickView: document.getElementById("familyPickView"),
+  familyPickGrid: document.getElementById("familyPickGrid"),
+  familyPickHint: document.getElementById("familyPickHint"),
+  familyPickBackBtn: document.getElementById("familyPickBackBtn"),
+  familyPickStartBtn: document.getElementById("familyPickStartBtn"),
+
+  familyView: document.getElementById("familyView"),
+  familyModeSwitch: document.getElementById("familyModeSwitch"),
+  familyTimeDisplay: document.getElementById("familyTimeDisplay"),
+  familyResetBtn: document.getElementById("familyResetBtn"),
+  familyStartPauseBtn: document.getElementById("familyStartPauseBtn"),
+  familySkipBtn: document.getElementById("familySkipBtn"),
+  familyEndBtn: document.getElementById("familyEndBtn"),
+
+  familyAvatarA: document.getElementById("familyAvatarA"),
+  familyNameA: document.getElementById("familyNameA"),
+  familyRingWrapA: document.getElementById("familyRingWrapA"),
+  familyRingProgressA: document.getElementById("familyRingProgressA"),
+  familyTaskSelectA: document.getElementById("familyTaskSelectA"),
+  familyAddFormA: document.getElementById("familyAddFormA"),
+  familyAddInputA: document.querySelector("#familyAddFormA input"),
+
+  familyAvatarB: document.getElementById("familyAvatarB"),
+  familyNameB: document.getElementById("familyNameB"),
+  familyRingWrapB: document.getElementById("familyRingWrapB"),
+  familyRingProgressB: document.getElementById("familyRingProgressB"),
+  familyTaskSelectB: document.getElementById("familyTaskSelectB"),
+  familyAddFormB: document.getElementById("familyAddFormB"),
+  familyAddInputB: document.querySelector("#familyAddFormB input"),
 };
 
 el.ringProgress.style.strokeDasharray = RING_CIRCUMFERENCE;
+el.familyRingProgressA.style.strokeDasharray = RING_CIRCUMFERENCE;
+el.familyRingProgressB.style.strokeDasharray = RING_CIRCUMFERENCE;
 
 // ---- App-level state (profiles) ----
 let app = {
@@ -101,6 +134,11 @@ let pickerRole = "kid";
 
 // ---- PIN modal transient state ----
 let pendingPinAction = null;
+
+// ---- Family Focus (shared dual-timer) state ----
+let familyPickSelection = []; // up to 2 profile ids, in pick order
+let family = null; // { participants, sessions, mode, durations, secondsLeft, running, cycleCount }
+let familyTickInterval = null;
 
 // ---- Persistence: profiles ----
 function loadApp() {
@@ -213,15 +251,20 @@ function currentLabels() {
 // ---- View switching ----
 function setView(view) {
   if (view !== "timer") pauseTimer();
+  if (view !== "family") familyPauseTimer();
   app.view = view;
   el.pickerView.classList.toggle("active", view === "picker");
   el.timerView.classList.toggle("active", view === "timer");
   el.manageView.classList.toggle("active", view === "manage");
+  el.familyPickView.classList.toggle("active", view === "familyPick");
+  el.familyView.classList.toggle("active", view === "family");
   el.headerRight.style.display = view === "timer" ? "flex" : "none";
 
   if (view === "picker") renderPicker();
   if (view === "manage") renderManage();
   if (view === "timer") renderAll();
+  if (view === "familyPick") renderFamilyPick();
+  if (view === "family") renderFamilyView();
 }
 
 function selectProfile(id) {
@@ -273,6 +316,72 @@ function renderPicker() {
     btn.addEventListener("click", () => selectProfile(profile.id));
     el.profileGrid.appendChild(btn);
   });
+}
+
+// ---- Family Focus: pick-two screen ----
+function renderFamilyPick() {
+  el.familyPickGrid.innerHTML = "";
+
+  app.profiles.forEach((profile) => {
+    const pickIndex = familyPickSelection.indexOf(profile.id);
+
+    const btn = document.createElement("button");
+    btn.className = "profile-avatar-btn" + (pickIndex !== -1 ? " selected" : "");
+    btn.style.setProperty("--profile-color", profile.color);
+
+    const emoji = document.createElement("span");
+    emoji.className = "avatar-emoji";
+    emoji.textContent = profile.avatar;
+
+    const name = document.createElement("span");
+    name.className = "avatar-name";
+    name.textContent = profile.name;
+
+    btn.append(emoji, name);
+
+    if (pickIndex !== -1) {
+      const badge = document.createElement("span");
+      badge.className = "pick-badge";
+      badge.textContent = String(pickIndex + 1);
+      btn.appendChild(badge);
+    }
+
+    btn.addEventListener("click", () => toggleFamilyPick(profile.id));
+    el.familyPickGrid.appendChild(btn);
+  });
+
+  updateFamilyPickState();
+}
+
+function toggleFamilyPick(id) {
+  const idx = familyPickSelection.indexOf(id);
+  if (idx !== -1) {
+    familyPickSelection.splice(idx, 1);
+  } else if (familyPickSelection.length < 2) {
+    familyPickSelection.push(id);
+  }
+  renderFamilyPick();
+}
+
+function updateFamilyPickState() {
+  el.familyPickHint.textContent = `${familyPickSelection.length} of 2 selected`;
+  el.familyPickStartBtn.disabled = familyPickSelection.length !== 2;
+}
+
+function startFamilyFocus() {
+  if (familyPickSelection.length !== 2) return;
+  const [idA, idB] = familyPickSelection;
+  family = {
+    participants: [idA, idB],
+    sessions: { [idA]: loadSession(idA), [idB]: loadSession(idB) },
+    mode: "focus",
+    durations: { ...DEFAULT_DURATIONS },
+    secondsLeft: DEFAULT_DURATIONS.focus * 60,
+    running: false,
+    cycleCount: 0,
+  };
+  familyPickSelection = [];
+  setView("family");
 }
 
 // ---- Manage view rendering ----
@@ -650,7 +759,7 @@ function completeSession() {
   playChime();
 
   const profile = getActiveProfile();
-  if (profile && profile.role === "kid") showCelebration();
+  if (profile && profile.role === "kid") showCelebration(el.ringWrap);
 
   if (session.mode === "focus") {
     session.focusSessionsCompleted += 1;
@@ -669,7 +778,7 @@ function completeSession() {
 }
 
 // ---- Celebration (kid mode) ----
-function showCelebration() {
+function showCelebration(container) {
   const emojis = ["🎉", "⭐", "✨", "🥳"];
   for (let i = 0; i < 5; i++) {
     const span = document.createElement("span");
@@ -678,15 +787,14 @@ function showCelebration() {
     span.style.left = 30 + Math.random() * 150 + "px";
     span.style.top = 80 + Math.random() * 60 + "px";
     span.style.animationDelay = Math.random() * 0.2 + "s";
-    el.ringWrap.appendChild(span);
+    container.appendChild(span);
     setTimeout(() => span.remove(), 1300);
   }
 }
 
 // ---- Sound ----
 let audioCtx = null;
-function playChime() {
-  if (!session.soundOn) return;
+function playChimeTone() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const now = audioCtx.currentTime;
@@ -705,6 +813,11 @@ function playChime() {
   } catch (e) {
     console.warn("Audio playback failed", e);
   }
+}
+
+function playChime() {
+  if (!session.soundOn) return;
+  playChimeTone();
 }
 
 // ---- Task management ----
@@ -732,6 +845,189 @@ function applySettings() {
 
 function clamp(n, min, max) {
   return Math.min(max, Math.max(min, n));
+}
+
+// ---- Family Focus: shared session ----
+function familySlots() {
+  const [idA, idB] = family.participants;
+  return [
+    {
+      id: idA,
+      profile: app.profiles.find((p) => p.id === idA),
+      ring: el.familyRingProgressA,
+      ringWrap: el.familyRingWrapA,
+      avatar: el.familyAvatarA,
+      name: el.familyNameA,
+      select: el.familyTaskSelectA,
+      addInput: el.familyAddInputA,
+    },
+    {
+      id: idB,
+      profile: app.profiles.find((p) => p.id === idB),
+      ring: el.familyRingProgressB,
+      ringWrap: el.familyRingWrapB,
+      avatar: el.familyAvatarB,
+      name: el.familyNameB,
+      select: el.familyTaskSelectB,
+      addInput: el.familyAddInputB,
+    },
+  ];
+}
+
+function renderFamilyView() {
+  if (!family) return;
+  familySlots().forEach((slot) => {
+    slot.avatar.textContent = slot.profile.avatar;
+    slot.name.textContent = slot.profile.name;
+    renderFamilyTaskSelect(slot);
+  });
+  renderFamilyModeSwitch();
+  renderFamilyRings();
+  renderFamilyTime();
+  renderFamilyStartPause();
+}
+
+function renderFamilyTaskSelect(slot) {
+  const s = family.sessions[slot.id];
+  slot.select.innerHTML = "";
+
+  if (s.tasks.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No tasks yet";
+    slot.select.appendChild(opt);
+    slot.select.disabled = true;
+    return;
+  }
+
+  slot.select.disabled = false;
+  s.tasks.forEach((task) => {
+    const opt = document.createElement("option");
+    opt.value = task.id;
+    opt.textContent = task.text;
+    if (task.id === s.activeTaskId) opt.selected = true;
+    slot.select.appendChild(opt);
+  });
+}
+
+function renderFamilyModeSwitch() {
+  [...el.familyModeSwitch.children].forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mode === family.mode);
+  });
+}
+
+function renderFamilyRings() {
+  const total = family.durations[family.mode] * 60;
+  const fraction = total > 0 ? family.secondsLeft / total : 0;
+  const offset = RING_CIRCUMFERENCE * (1 - fraction);
+  familySlots().forEach((slot) => {
+    slot.ring.style.strokeDashoffset = offset;
+    slot.ring.style.stroke = family.mode === "focus" ? slot.profile.color : MODE_COLORS[family.mode];
+  });
+}
+
+function renderFamilyTime() {
+  el.familyTimeDisplay.textContent = formatTime(family.secondsLeft);
+  document.title = `${formatTime(family.secondsLeft)} · Family ${MODE_LABELS[family.mode]} · Focus Flow`;
+}
+
+function renderFamilyStartPause() {
+  el.familyStartPauseBtn.textContent = family.running ? "Pause" : "Start";
+}
+
+function familySwitchMode(mode) {
+  family.mode = mode;
+  family.secondsLeft = family.durations[mode] * 60;
+  stopFamilyTicking();
+  renderFamilyView();
+}
+
+function familyStartTimer() {
+  if (family.running) return;
+  family.running = true;
+  renderFamilyStartPause();
+  familyTickInterval = setInterval(familyTick, 1000);
+}
+
+function familyPauseTimer() {
+  if (!family) return;
+  family.running = false;
+  renderFamilyStartPause();
+  stopFamilyTicking();
+}
+
+function stopFamilyTicking() {
+  if (familyTickInterval) {
+    clearInterval(familyTickInterval);
+    familyTickInterval = null;
+  }
+}
+
+function familyTick() {
+  family.secondsLeft -= 1;
+  if (family.secondsLeft <= 0) {
+    familyCompleteSession();
+    return;
+  }
+  renderFamilyRings();
+  renderFamilyTime();
+}
+
+function familyResetTimer() {
+  family.secondsLeft = family.durations[family.mode] * 60;
+  familyPauseTimer();
+  renderFamilyRings();
+  renderFamilyTime();
+}
+
+function familyCompleteSession() {
+  familyPauseTimer();
+
+  const slots = familySlots();
+  const anySoundOn = slots.some((slot) => family.sessions[slot.id].soundOn);
+  if (anySoundOn) playChimeTone();
+
+  const wasFocus = family.mode === "focus";
+  if (wasFocus) {
+    slots.forEach((slot) => {
+      const s = family.sessions[slot.id];
+      s.focusSessionsCompleted += 1;
+      const task = s.tasks.find((t) => t.id === s.activeTaskId);
+      if (task) task.pomos = (task.pomos || 0) + 1;
+      saveSession(slot.id, s);
+      if (slot.profile.role === "kid") showCelebration(slot.ringWrap);
+    });
+    family.cycleCount += 1;
+    const nextMode = family.cycleCount % 4 === 0 ? "long" : "short";
+    familySwitchMode(nextMode);
+  } else {
+    familySwitchMode("focus");
+  }
+}
+
+function familySelectTaskFromSlot(slotIndex) {
+  const slot = familySlots()[slotIndex];
+  const s = family.sessions[slot.id];
+  s.activeTaskId = slot.select.value || null;
+  saveSession(slot.id, s);
+}
+
+function familyAddTaskFromSlot(slotIndex, text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const slot = familySlots()[slotIndex];
+  const s = family.sessions[slot.id];
+  const task = { id: crypto.randomUUID(), text: trimmed, done: false, pomos: 0 };
+  s.tasks.push(task);
+  s.activeTaskId = task.id;
+  saveSession(slot.id, s);
+  renderFamilyTaskSelect(slot);
+}
+
+function familyEndSession() {
+  familyPauseTimer();
+  family = null;
+  setView("picker");
 }
 
 // ---- Event listeners ----
@@ -791,6 +1087,51 @@ el.pinCheckForm.addEventListener("submit", submitPinCheck);
 el.pinCancelBtn.addEventListener("click", closePinModal);
 el.pinModalOverlay.addEventListener("click", (e) => {
   if (e.target === el.pinModalOverlay) closePinModal();
+});
+
+el.familyLink.addEventListener("click", () => {
+  familyPickSelection = [];
+  setView("familyPick");
+});
+el.familyPickBackBtn.addEventListener("click", () => setView("picker"));
+el.familyPickStartBtn.addEventListener("click", startFamilyFocus);
+
+el.familyModeSwitch.addEventListener("click", (e) => {
+  const btn = e.target.closest(".mode-btn");
+  if (!btn) return;
+  familySwitchMode(btn.dataset.mode);
+});
+
+el.familyStartPauseBtn.addEventListener("click", () => {
+  family.running ? familyPauseTimer() : familyStartTimer();
+});
+
+el.familyResetBtn.addEventListener("click", familyResetTimer);
+
+el.familySkipBtn.addEventListener("click", () => {
+  familyPauseTimer();
+  if (family.mode === "focus") {
+    const nextMode = family.cycleCount % 4 === 3 ? "long" : "short";
+    familySwitchMode(nextMode);
+  } else {
+    familySwitchMode("focus");
+  }
+});
+
+el.familyEndBtn.addEventListener("click", familyEndSession);
+
+el.familyTaskSelectA.addEventListener("change", () => familySelectTaskFromSlot(0));
+el.familyTaskSelectB.addEventListener("change", () => familySelectTaskFromSlot(1));
+
+el.familyAddFormA.addEventListener("submit", (e) => {
+  e.preventDefault();
+  familyAddTaskFromSlot(0, el.familyAddInputA.value);
+  el.familyAddInputA.value = "";
+});
+el.familyAddFormB.addEventListener("submit", (e) => {
+  e.preventDefault();
+  familyAddTaskFromSlot(1, el.familyAddInputB.value);
+  el.familyAddInputB.value = "";
 });
 
 // ---- Init ----

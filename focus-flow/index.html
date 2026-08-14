@@ -26,7 +26,80 @@
         <h2 class="picker-title">Who's focusing?</h2>
         <div class="profile-grid" id="profileGrid"></div>
         <div class="picker-empty" id="pickerEmpty">No profiles yet — add your family below ✨</div>
-        <button class="link-btn" id="manageLink">⚙ Manage profiles</button>
+        <div class="picker-links">
+          <button class="link-btn" id="familyLink">👨‍👩‍👧 Family Focus</button>
+          <button class="link-btn" id="manageLink">⚙ Manage profiles</button>
+        </div>
+      </section>
+
+      <!-- ===== Family pick view ===== -->
+      <section class="view family-pick-view" id="familyPickView">
+        <h2 class="picker-title">Pick two people to focus together</h2>
+        <div class="profile-grid" id="familyPickGrid"></div>
+        <p class="family-pick-hint" id="familyPickHint">0 of 2 selected</p>
+        <div class="form-actions family-pick-actions">
+          <button class="btn secondary small" id="familyPickBackBtn">← Back</button>
+          <button class="btn primary small" id="familyPickStartBtn" disabled>Start Together →</button>
+        </div>
+      </section>
+
+      <!-- ===== Family Focus view (shared timer) ===== -->
+      <section class="view family-view" id="familyView">
+        <main class="timer-card">
+          <div class="mode-switch" id="familyModeSwitch">
+            <button class="mode-btn active" data-mode="focus">Focus</button>
+            <button class="mode-btn" data-mode="short">Short Break</button>
+            <button class="mode-btn" data-mode="long">Long Break</button>
+          </div>
+
+          <div class="family-time-display" id="familyTimeDisplay">25:00</div>
+
+          <div class="family-columns">
+            <div class="family-side" id="familySideA">
+              <div class="family-avatar">
+                <span class="avatar-emoji-sm" id="familyAvatarA">🙂</span>
+                <span id="familyNameA">—</span>
+              </div>
+              <div class="ring-wrap small" id="familyRingWrapA">
+                <svg class="ring" viewBox="0 0 240 240">
+                  <circle class="ring-track" cx="120" cy="120" r="108" />
+                  <circle class="ring-progress" id="familyRingProgressA" cx="120" cy="120" r="108" />
+                </svg>
+              </div>
+              <select class="family-task-select" id="familyTaskSelectA"></select>
+              <form class="family-add-form" id="familyAddFormA">
+                <input type="text" placeholder="Add a task…" maxlength="80" autocomplete="off" />
+                <button type="submit">+</button>
+              </form>
+            </div>
+
+            <div class="family-side" id="familySideB">
+              <div class="family-avatar">
+                <span class="avatar-emoji-sm" id="familyAvatarB">🙂</span>
+                <span id="familyNameB">—</span>
+              </div>
+              <div class="ring-wrap small" id="familyRingWrapB">
+                <svg class="ring" viewBox="0 0 240 240">
+                  <circle class="ring-track" cx="120" cy="120" r="108" />
+                  <circle class="ring-progress" id="familyRingProgressB" cx="120" cy="120" r="108" />
+                </svg>
+              </div>
+              <select class="family-task-select" id="familyTaskSelectB"></select>
+              <form class="family-add-form" id="familyAddFormB">
+                <input type="text" placeholder="Add a task…" maxlength="80" autocomplete="off" />
+                <button type="submit">+</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn secondary" id="familyResetBtn" title="Reset timer">↺ Reset</button>
+            <button class="btn primary" id="familyStartPauseBtn">Start</button>
+            <button class="btn secondary" id="familySkipBtn" title="Skip to next">Skip ⏭</button>
+          </div>
+        </main>
+
+        <button class="link-btn" id="familyEndBtn">← End Family Focus</button>
       </section>
 
       <!-- ===== Timer view ===== -->
