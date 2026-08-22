@@ -48,6 +48,16 @@ const el = {
   taskInput: document.getElementById("taskInput"),
   taskList: document.getElementById("taskList"),
   emptyState: document.getElementById("emptyState"),
+  statsLink: document.getElementById("statsLink"),
+  statsView: document.getElementById("statsView"),
+  statsBackBtn: document.getElementById("statsBackBtn"),
+  statSessions: document.getElementById("statSessions"),
+  statMinutes: document.getElementById("statMinutes"),
+  statStreak: document.getElementById("statStreak"),
+  statTasks: document.getElementById("statTasks"),
+  statsChart: document.getElementById("statsChart"),
+  statsEmptyHint: document.getElementById("statsEmptyHint"),
+
   settingsToggle: document.getElementById("settingsToggle"),
   settingsPanel: document.getElementById("settingsPanel"),
   focusMinutes: document.getElementById("focusMinutes"),
@@ -200,6 +210,8 @@ function defaultSession() {
     soundOn: true,
     tasks: [],
     activeTaskId: null,
+    history: [], // [{ date: "YYYY-MM-DD", minutes }], last 90 days, one entry per completed focus session
+    totalFocusMinutes: 0, // all-time running total, never trimmed
   };
 }
 
@@ -214,6 +226,8 @@ function loadSession(id) {
       s.tasks = saved.tasks || [];
       s.activeTaskId = saved.activeTaskId ?? null;
       s.focusSessionsCompleted = saved.focusSessionsCompleted || 0;
+      s.history = saved.history || [];
+      s.totalFocusMinutes = saved.totalFocusMinutes || 0;
     }
   } catch (e) {
     console.warn("Could not load profile session", e);
@@ -231,8 +245,45 @@ function saveSession(id, s) {
       tasks: s.tasks,
       activeTaskId: s.activeTaskId,
       focusSessionsCompleted: s.focusSessionsCompleted,
+      history: s.history,
+      totalFocusMinutes: s.totalFocusMinutes,
     })
   );
+}
+
+// ---- Stats helpers ----
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function pushHistoryEntry(s, minutes) {
+  s.history = s.history || [];
+  s.history.push({ date: todayISO(), minutes });
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - 90);
+  const cutoffISO = cutoff.toISOString().slice(0, 10);
+  s.history = s.history.filter((entry) => entry.date >= cutoffISO);
+  s.totalFocusMinutes = (s.totalFocusMinutes || 0) + minutes;
+}
+
+function formatMinutes(totalMinutes) {
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function computeStreak(history) {
+  const dates = new Set((history || []).map((entry) => entry.date));
+  const cursor = new Date();
+  if (!dates.has(todayISO())) cursor.setDate(cursor.getDate() - 1);
+
+  let streak = 0;
+  while (dates.has(cursor.toISOString().slice(0, 10))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
 }
 
 function persistSession() {
@@ -260,11 +311,14 @@ function setView(view) {
   el.familyView.classList.toggle("active", view === "family");
   el.headerRight.style.display = view === "timer" ? "flex" : "none";
 
+  el.statsView.classList.toggle("active", view === "stats");
+
   if (view === "picker") renderPicker();
   if (view === "manage") renderManage();
   if (view === "timer") renderAll();
   if (view === "familyPick") renderFamilyPick();
   if (view === "family") renderFamilyView();
+  if (view === "stats") renderStats();
 }
 
 function selectProfile(id) {
@@ -707,6 +761,56 @@ function renderAll() {
   renderTasks();
 }
 
+// ---- Stats view rendering ----
+function renderStats() {
+  if (!session) return;
+
+  el.statSessions.textContent = session.focusSessionsCompleted;
+  el.statMinutes.textContent = formatMinutes(session.totalFocusMinutes);
+  el.statStreak.textContent = `${computeStreak(session.history)}🔥`;
+  const doneCount = session.tasks.filter((t) => t.done).length;
+  el.statTasks.textContent = `${doneCount}/${session.tasks.length}`;
+
+  const byDate = {};
+  (session.history || []).forEach((entry) => {
+    byDate[entry.date] = (byDate[entry.date] || 0) + entry.minutes;
+  });
+
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    days.push({
+      iso,
+      label: d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2),
+      minutes: byDate[iso] || 0,
+      isToday: i === 0,
+    });
+  }
+  const maxMinutes = Math.max(1, ...days.map((d) => d.minutes));
+
+  el.statsChart.innerHTML = "";
+  days.forEach((day) => {
+    const col = document.createElement("div");
+    col.className = "stats-bar-col" + (day.isToday ? " today" : "");
+
+    const bar = document.createElement("div");
+    bar.className = "stats-bar";
+    bar.style.height = `${Math.max(3, (day.minutes / maxMinutes) * 100)}%`;
+    bar.title = `${day.minutes}m`;
+
+    const label = document.createElement("span");
+    label.className = "stats-bar-label";
+    label.textContent = day.label;
+
+    col.append(bar, label);
+    el.statsChart.appendChild(col);
+  });
+
+  el.statsEmptyHint.hidden = (session.history || []).length > 0;
+}
+
 // ---- Timer logic ----
 function switchMode(mode, { autoStart = false } = {}) {
   session.mode = mode;
@@ -763,6 +867,7 @@ function completeSession() {
 
   if (session.mode === "focus") {
     session.focusSessionsCompleted += 1;
+    pushHistoryEntry(session, session.durations.focus);
     const task = session.tasks.find((t) => t.id === session.activeTaskId);
     if (task) {
       task.pomos = (task.pomos || 0) + 1;
@@ -992,6 +1097,7 @@ function familyCompleteSession() {
     slots.forEach((slot) => {
       const s = family.sessions[slot.id];
       s.focusSessionsCompleted += 1;
+      pushHistoryEntry(s, family.durations.focus);
       const task = s.tasks.find((t) => t.id === s.activeTaskId);
       if (task) task.pomos = (task.pomos || 0) + 1;
       saveSession(slot.id, s);
@@ -1063,6 +1169,9 @@ el.taskForm.addEventListener("submit", (e) => {
   el.taskInput.value = "";
   el.taskInput.focus();
 });
+
+el.statsLink.addEventListener("click", () => setView("stats"));
+el.statsBackBtn.addEventListener("click", () => setView("timer"));
 
 el.settingsToggle.addEventListener("click", () => {
   el.settingsPanel.classList.toggle("open");
