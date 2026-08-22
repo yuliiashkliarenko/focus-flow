@@ -19,6 +19,30 @@ const LABELS = {
 
 const DEFAULT_DURATIONS = { focus: 25, short: 5, long: 15 };
 
+const ROUTINE_PRESETS = {
+  morning: [
+    { emoji: "🪥", text: "Brush teeth" },
+    { emoji: "🛏️", text: "Make bed" },
+    { emoji: "👕", text: "Get dressed" },
+    { emoji: "🥣", text: "Eat breakfast" },
+    { emoji: "🎒", text: "Pack backpack" },
+  ],
+  evening: [
+    { emoji: "🪥", text: "Brush teeth" },
+    { emoji: "🛁", text: "Take a bath" },
+    { emoji: "📖", text: "Read a book" },
+    { emoji: "🧸", text: "Tidy toys" },
+    { emoji: "😴", text: "Bedtime" },
+  ],
+  activities: [
+    { emoji: "🧹", text: "Clean room" },
+    { emoji: "📚", text: "Homework" },
+    { emoji: "🎹", text: "Practice music" },
+    { emoji: "🐕", text: "Walk the dog" },
+    { emoji: "🌱", text: "Water plants" },
+  ],
+};
+
 // ---- Elements ----
 const el = {
   app: document.getElementById("app"),
@@ -48,6 +72,9 @@ const el = {
   taskInput: document.getElementById("taskInput"),
   taskList: document.getElementById("taskList"),
   emptyState: document.getElementById("emptyState"),
+  routineChips: document.getElementById("routineChips"),
+  routineTabs: document.getElementById("routineTabs"),
+  routineChipRow: document.getElementById("routineChipRow"),
   statsLink: document.getElementById("statsLink"),
   statsView: document.getElementById("statsView"),
   statsBackBtn: document.getElementById("statsBackBtn"),
@@ -144,6 +171,9 @@ let pickerRole = "kid";
 
 // ---- PIN modal transient state ----
 let pendingPinAction = null;
+
+// ---- Routine chips (kid mode) transient state ----
+let routineCategory = "morning";
 
 // ---- Family Focus (shared dual-timer) state ----
 let familyPickSelection = []; // up to 2 profile ids, in pick order
@@ -338,6 +368,9 @@ function applyProfileTheme() {
   el.headerName.textContent = profile.name;
   el.settingsToggle.style.display = profile.role === "kid" ? "none" : "";
   if (profile.role === "kid") el.settingsPanel.classList.remove("open");
+  el.routineChips.style.display = profile.role === "kid" ? "flex" : "none";
+  routineCategory = "morning";
+  renderRoutineChips();
   el.resetBtn.textContent = currentLabels().reset;
   el.skipBtn.textContent = currentLabels().skip;
 
@@ -750,6 +783,22 @@ function renderTasks() {
   });
 }
 
+function renderRoutineChips() {
+  [...el.routineTabs.children].forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.category === routineCategory);
+  });
+
+  el.routineChipRow.innerHTML = "";
+  ROUTINE_PRESETS[routineCategory].forEach((preset) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "routine-chip";
+    chip.textContent = `${preset.emoji} ${preset.text}`;
+    chip.addEventListener("click", () => addOrFocusTask(preset.text));
+    el.routineChipRow.appendChild(chip);
+  });
+}
+
 function renderAll() {
   if (!session) return;
   renderRing();
@@ -932,6 +981,20 @@ function addTask(text) {
   const task = { id: crypto.randomUUID(), text: trimmed, done: false, pomos: 0 };
   session.tasks.push(task);
   if (!session.activeTaskId) session.activeTaskId = task.id;
+  persistSession();
+  renderTasks();
+  renderCurrentTask();
+}
+
+function addOrFocusTask(text) {
+  const existing = session.tasks.find((t) => !t.done && t.text.toLowerCase() === text.toLowerCase());
+  if (existing) {
+    session.activeTaskId = existing.id;
+  } else {
+    const task = { id: crypto.randomUUID(), text, done: false, pomos: 0 };
+    session.tasks.push(task);
+    session.activeTaskId = task.id;
+  }
   persistSession();
   renderTasks();
   renderCurrentTask();
@@ -1168,6 +1231,13 @@ el.taskForm.addEventListener("submit", (e) => {
   addTask(el.taskInput.value);
   el.taskInput.value = "";
   el.taskInput.focus();
+});
+
+el.routineTabs.addEventListener("click", (e) => {
+  const btn = e.target.closest(".mode-btn");
+  if (!btn) return;
+  routineCategory = btn.dataset.category;
+  renderRoutineChips();
 });
 
 el.statsLink.addEventListener("click", () => setView("stats"));

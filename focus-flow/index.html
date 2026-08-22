@@ -134,6 +134,14 @@
             <h2>Tasks</h2>
             <span class="tasks-hint">Click a task to focus on it</span>
           </div>
+          <div class="routine-chips" id="routineChips">
+            <div class="mode-switch" id="routineTabs">
+              <button class="mode-btn active" data-category="morning">☀️ Morning</button>
+              <button class="mode-btn" data-category="evening">🌙 Evening</button>
+              <button class="mode-btn" data-category="activities">⭐ Activities</button>
+            </div>
+            <div class="routine-chip-row" id="routineChipRow"></div>
+          </div>
           <form id="taskForm" class="task-form">
             <input type="text" id="taskInput" placeholder="What are you working on?" maxlength="80" autocomplete="off" />
             <button type="submit" class="btn primary small">Add</button>
