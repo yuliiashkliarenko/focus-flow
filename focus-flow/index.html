@@ -143,7 +143,10 @@
         </section>
 
         <footer class="footer">
-          <button class="link-btn" id="settingsToggle">⚙ Settings</button>
+          <div class="footer-links">
+            <button class="link-btn" id="statsLink">📊 Stats</button>
+            <button class="link-btn" id="settingsToggle">⚙ Settings</button>
+          </div>
           <div class="settings-panel" id="settingsPanel">
             <label>
               Focus (min)
@@ -164,6 +167,41 @@
             <button class="btn primary small" id="applySettings">Apply</button>
           </div>
         </footer>
+      </section>
+
+      <!-- ===== Stats view ===== -->
+      <section class="view stats-view" id="statsView">
+        <div class="manage-header">
+          <button class="btn secondary small" id="statsBackBtn">← Back</button>
+          <h2>Stats</h2>
+        </div>
+
+        <div class="stats-cards" id="statsCards">
+          <div class="stat-card">
+            <div class="stat-number" id="statSessions">0</div>
+            <div class="stat-label">Sessions</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="statMinutes">0m</div>
+            <div class="stat-label">Focused</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="statStreak">0🔥</div>
+            <div class="stat-label">Day streak</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-number" id="statTasks">0/0</div>
+            <div class="stat-label">Tasks done</div>
+          </div>
+        </div>
+
+        <div class="stats-chart-card">
+          <h3>Last 7 days</h3>
+          <div class="stats-chart" id="statsChart"></div>
+          <p class="stats-empty-hint" id="statsEmptyHint" hidden>
+            Data collection starts today — come back tomorrow to see your first bar! ✨
+          </p>
+        </div>
       </section>
 
       <!-- ===== Manage profiles view (PIN-gated) ===== -->
